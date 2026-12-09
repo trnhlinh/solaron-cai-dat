@@ -1,0 +1,117 @@
+# Cài máy sản xuất video đào tạo SolarOn
+
+Repo công khai này chỉ là **cửa vào**. Nó chứa hướng dẫn cài và tệp cài công cụ, không có nội dung nội bộ nào. Nội dung thật nằm ở repo riêng tư `trnhlinh/solaron-dao-tao`. Máy chỉ tải được repo đó sau khi người điều phối duyệt.
+
+## Dành cho người ngồi máy (khoảng 10 phút thao tác, còn lại là chờ)
+
+1. Cài ứng dụng **Claude** (bản desktop) và đăng nhập tài khoản Claude của bạn.
+2. Mở tab **Code**, chọn thư mục nhà (Home), dán **tin nhắn người điều phối gửi bạn**, gồm link repo này và link thư mục Drive chung, kèm câu: **"cài đặt theo link này"**.
+3. Trả lời một câu hỏi của Claude: tên máy, người phụ trách, gói tài khoản Claude.
+4. Làm theo hướng dẫn đăng nhập **Google Drive** (khoảng 3 phút), và bấm cho phép nếu máy hiện hộp hỏi.
+5. Chờ Claude báo **"Máy sẵn sàng"**. Thường mất 40–60 phút, tùy mạng và tùy người điều phối duyệt nhanh hay chậm.
+
+Máy Windows: Claude Code trên Windows cần **Git for Windows**. Nếu Claude báo thiếu, cài từ https://git-scm.com/download/win (bấm Next đến hết), rồi mở lại Claude.
+
+---
+
+## Dành cho Claude: làm đúng theo thứ tự, báo tiến độ ngắn bằng tiếng Việt, lời thường
+
+Quy tắc chung trong suốt quá trình cài:
+- **Không bao giờ** tự gõ mật khẩu, mã đăng nhập hay mã một lần của người dùng. Bước đăng nhập để người dùng tự làm; Claude chỉ hướng dẫn từng bước ngắn.
+- Khóa bí mật (tệp không có đuôi `.pub`) **không bao giờ** được chép, gửi hay tải lên đâu.
+- Lệnh chạy lâu (cài công cụ, chờ duyệt) thì chạy nền và chờ thông báo, không hỏi dồn người dùng.
+- Các lệnh dưới đây chạy được trên Mac (Terminal) và Windows (Git Bash, là shell mà Claude Code trên Windows dùng).
+
+### Bước 1. Hỏi một câu (gộp)
+
+- **Tên máy:** ngắn, không dấu, ví dụ `may-sep`, `win-1`.
+- **Người phụ trách:** tên người, để gọi khi máy đứng.
+- **Gói tài khoản Claude:** Pro, Max hay Team.
+- **Link thư mục Drive chung** (`https://drive.google.com/drive/folders/…`), nếu người dùng chưa dán kèm. Người điều phối gửi link này riêng, **không** có trong repo công khai.
+
+### Bước 2. Tải repo này và cài công cụ chạy nền (30–45 phút)
+
+```bash
+git clone https://github.com/trnhlinh/solaron-cai-dat.git ~/solaron-cai-dat 2>/dev/null || git -C ~/solaron-cai-dat pull -q
+bash ~/solaron-cai-dat/cai-dat.sh --cong-cu
+```
+
+- Mac chưa có git: macOS sẽ hỏi cài Command Line Tools. Nhờ người dùng bấm **Cài đặt**, chờ xong rồi chạy lại.
+- Lệnh này cài ffmpeg, Node, Python, giọng VieNeu và các mô hình vào `~/.ai-master`. Gặp `LỖI` thì đọc `~/solaron-cai-dat/cai-dat.log`, sửa nguyên nhân rồi chạy lại; phần đã xong sẽ được bỏ qua.
+- **Trong lúc chờ, làm tiếp bước 3 và 4.**
+
+### Bước 3. Tạo khóa riêng của máy
+
+```bash
+mkdir -p ~/.ssh
+[ -f ~/.ssh/solaron_<ten> ] || ssh-keygen -q -t ed25519 -N "" -C "solaron-<ten>" -f ~/.ssh/solaron_<ten>
+grep -q "Host github-solaron" ~/.ssh/config 2>/dev/null || printf '\nHost github-solaron\n  HostName github.com\n  User git\n  IdentityFile ~/.ssh/solaron_<ten>\n  IdentitiesOnly yes\n  StrictHostKeyChecking accept-new\n' >> ~/.ssh/config
+cat ~/.ssh/solaron_<ten>.pub
+```
+
+### Bước 4. Hướng dẫn người dùng mở Google Drive (họ tự làm)
+
+Hướng dẫn ngắn, từng bước một:
+1. Tải và cài **Google Drive cho máy tính**: https://www.google.com/drive/download/. Đăng nhập Gmail.
+2. Mở link thư mục Drive chung (người dùng đã đưa ở bước 1) trên trình duyệt.
+3. Bấm vào tên thư mục `SolarOn – Video đào tạo` ở đầu trang → **Sắp xếp** → **Thêm lối tắt** → chọn **Drive của tôi** → **Thêm**.
+4. Chờ 1–2 phút cho thư mục đồng bộ về máy.
+
+Tìm thư mục trên máy, gọi là `<DRIVE>`:
+- **Mac:** `ls -d ~/Library/CloudStorage/GoogleDrive-*/*/"SolarOn – Video đào tạo"`
+- **Windows (Git Bash):** `ls -d /[d-z]/*/"SolarOn – Video đào tạo"` (thường là `/g/My Drive/…` hoặc `/g/Drive của tôi/…`).
+
+Không thấy thì nhờ người dùng kiểm lại bước 3. Người dùng không cài được Drive thì sang **phương án dự phòng** ở cuối bước 5.
+
+### Bước 5. Nộp phiếu xin vào
+
+Tạo tệp `<DRIVE>/may-moi/<ten>.md`, điền đủ, rồi báo người dùng: **"Đã nộp phiếu, đang chờ người điều phối duyệt."**
+
+```
+# Phiếu xin vào: <ten>
+Trạng thái: chờ duyệt
+Người phụ trách: <tên>
+Hệ điều hành: <macOS … / Windows …>
+Chip / CPU: <…>
+Card đồ họa: <…>
+RAM: <… GB>
+Tài khoản Claude: <Pro / Max / Team>
+Ngày nộp: <ngày giờ, lấy bằng lệnh date>
+Khóa công khai:
+<một dòng của tệp ~/.ssh/solaron_<ten>.pub>
+```
+
+**Phương án dự phòng (không có Drive):** in nguyên phiếu ra, nhờ người dùng gửi cho người điều phối qua tin nhắn.
+
+### Bước 6. Chờ duyệt (chạy nền)
+
+```bash
+for i in $(seq 1 720); do git ls-remote git@github-solaron:trnhlinh/solaron-dao-tao.git >/dev/null 2>&1 && echo DUOC_DUYET && break; sleep 120; done
+```
+
+- Ra `DUOC_DUYET` là sang bước 7.
+- Chờ quá 24 giờ thì báo người dùng liên hệ người điều phối.
+
+### Bước 7. Tải repo chính và cài nốt (10–15 phút)
+
+Chờ bước 2 ra **OK** trước, rồi:
+
+```bash
+D=~/SolarOn; [ -e "$D" ] && [ ! -d "$D/.git" ] && D=~/SolarOn-daotao
+[ -d "$D/.git" ] || git clone git@github-solaron:trnhlinh/solaron-dao-tao.git "$D"
+cd "$D" && git config user.name "solaron-<ten>" && git config user.email "<ten>@may.solaron"
+printf 'ten=<ten>\nchinh=0\ndrive=<DRIVE>\n' > may-nay.conf
+bash cai-dat.sh
+```
+
+Ra OK thì:
+1. Đọc `CLAUDE.md` của repo chính.
+2. Tạo thẻ máy `docs/tu-dong/may/<ten>.md` theo mẫu trong `docs/chay-tu-dong.md`, rồi chạy `git add docs/tu-dong/may && git commit -m "đăng ký máy <ten>" && git push`.
+3. Sửa dòng `Trạng thái:` trong phiếu ở Drive thành `đã cài <ngày giờ>`.
+
+### Bước 8. Báo người dùng
+
+- **"Máy sẵn sàng."** Từ giờ, mở Claude trong thư mục `SolarOn` vừa cài, rồi nói "làm bài 7.1", "tiến độ thế nào", hoặc gõ `/solaron-dao-tao`. Người điều phối cũng giao bài cho máy này từ xa.
+- Để chạy tự động: cắm điện, để ứng dụng Claude luôn mở, và tắt chế độ ngủ của máy:
+  - Mac: Cài đặt hệ thống → Năng lượng (MacBook: Pin → Tùy chọn) → bật "Ngăn máy tự ngủ khi màn hình tắt".
+  - Windows: Cài đặt → Hệ thống → Nguồn → Màn hình và chế độ ngủ → đặt "Không bao giờ" khi cắm điện.
