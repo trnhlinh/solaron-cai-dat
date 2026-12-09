@@ -109,9 +109,14 @@ Ra OK thì:
 2. Tạo thẻ máy `docs/tu-dong/may/<ten>.md` theo mẫu trong `docs/chay-tu-dong.md`, rồi chạy `git add docs/tu-dong/may && git commit -m "đăng ký máy <ten>" && git push`.
 3. Sửa dòng `Trạng thái:` trong phiếu ở Drive thành `đã cài <ngày giờ>`.
 
-### Bước 8. Báo người dùng
+### Bước 8. Báo người dùng và hướng dẫn sử dụng
 
-- **"Máy sẵn sàng."** Từ giờ, mở Claude trong thư mục `SolarOn` vừa cài, rồi nói "làm bài 7.1", "tiến độ thế nào", hoặc gõ `/solaron-dao-tao`. Người điều phối cũng giao bài cho máy này từ xa.
-- Để chạy tự động: cắm điện, để ứng dụng Claude luôn mở, và tắt chế độ ngủ của máy:
-  - Mac: Cài đặt hệ thống → Năng lượng (MacBook: Pin → Tùy chọn) → bật "Ngăn máy tự ngủ khi màn hình tắt".
-  - Windows: Cài đặt → Hệ thống → Nguồn → Màn hình và chế độ ngủ → đặt "Không bao giờ" khi cắm điện.
+Nói **"Máy sẵn sàng."**, rồi làm theo mục "Báo người dùng" trong `CAI-DAT.md` của repo chính:
+
+- **Giới thiệu máy cho người dùng**, dựa trên `docs/HUONG-DAN-SU-DUNG.md`. Viết thành một tin nhắn ngắn, khoảng 15 dòng, lời thường:
+  1. máy làm được gì (mục 1, nói gọn trong 2–3 câu);
+  2. năm câu lệnh hằng ngày (mục 3), nhấn mạnh "bật chạy tự động" là cách hiệu quả nhất;
+  3. ba việc giữ máy chạy: cắm điện, không ngủ, Claude luôn mở; kèm chỗ tắt chế độ ngủ của đúng hệ điều hành máy này;
+  4. xem bài ở thư mục Drive chung; góp ý gửi người điều phối;
+  5. hướng dẫn đầy đủ nằm ở `SolarOn/docs/HUONG-DAN-SU-DUNG.md`. Mở tệp đó cho người dùng xem nếu có công cụ mở tệp.
+- Hỏi người dùng có muốn **bật chạy tự động ngay** không. Chỉ bật khi người điều phối đã giao bài cho máy này (dòng của máy trong `docs/tu-dong/dieu-khien.md`) hoặc người dùng nói rõ. Không thì để người điều phối giao bài trước.
