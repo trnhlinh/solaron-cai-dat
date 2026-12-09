@@ -1,0 +1,3 @@
+# Tệp lệnh bash phải giữ xuống dòng kiểu LF, kể cả khi tải về Windows (Git for Windows mặc định đổi sang CRLF làm bash lỗi)
+*.sh text eol=lf
+*.py text eol=lf
