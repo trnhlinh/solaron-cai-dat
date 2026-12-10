@@ -2,12 +2,13 @@
 # Cài đặt máy để sản xuất video đào tạo SolarOn. Chạy lại bao nhiêu lần cũng được: thứ gì có rồi thì bỏ qua.
 #   bash cai-dat.sh            cài đủ + chạy thử
 #   bash cai-dat.sh --kiem     chỉ chạy thử (máy đã cài)
+#   bash cai-dat.sh --khong-3d bỏ phần video 3D social (Blender, dựng thử 3D): máy chỉ làm video đào tạo 2D
 #   bash cai-dat.sh --cong-cu  chỉ cài công cụ dùng chung (ffmpeg, Node, Python, giọng VieNeu, mô hình), KHÔNG cần repo chính:
 #                              dùng khi máy mới đang chờ được duyệt vào repo (repo công khai solaron-cai-dat chạy lệnh này)
 # Chạy được trên:
 #   - Mac chip Apple (M1 trở lên), macOS 14+  → mở Terminal: bash cai-dat.sh
 #   - Windows 10/11 64-bit, trong Git Bash      → Claude Code trên Windows chạy lệnh bằng Git Bash
-# Cần ~15 GB trống, mạng ổn định. Lần đầu 30–60 phút.
+# Cần ~15 GB trống (thêm ~2 GB cho Blender), mạng ổn định. Lần đầu 30–60 phút.
 set -euo pipefail
 
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
@@ -18,6 +19,8 @@ NODE_MAJOR=22
 LOG=$REPO/cai-dat.log
 CHI_KIEM=0; [ "${1:-}" = "--kiem" ] && CHI_KIEM=1
 CONG_CU=0; [ "${1:-}" = "--cong-cu" ] && CONG_CU=1
+CO_3D=1; for a in "$@"; do [ "$a" = "--khong-3d" ] && CO_3D=0; done
+BLENDER_VER=5.3.0   # khoá đúng bản đang dựng series (đổi bản là đổi hình: chỉ máy chính đổi, sau khi người dùng duyệt)
 
 case "$(uname -s)" in
   Darwin) OS=mac ;;
@@ -52,7 +55,7 @@ if [ $OS = mac ]; then SPY=/usr/bin/python3; else SPY=$VPY; fi
 
 if [ $CHI_KIEM = 0 ]; then
 # ---------------------------------------------------------------------------
-buoc "1/9 Kiểm máy"
+buoc "1/10 Kiểm máy"
 free_gb=$(( $(df -k "$HOME" | awk 'NR==2{print $4}') / 1048576 ))
 [ $free_gb -ge 12 ] || loi "Ổ đĩa còn ${free_gb} GB, cần ít nhất 12 GB."
 if [ $OS = mac ]; then
@@ -66,7 +69,7 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-buoc "2/9 git (và python3 hệ thống trên Mac)"
+buoc "2/10 git (và python3 hệ thống trên Mac)"
 if [ $OS = mac ]; then
   if ! xcode-select -p >/dev/null 2>&1 || ! /usr/bin/python3 -c 'pass' >/dev/null 2>&1; then
     xcode-select --install >/dev/null 2>&1 || true
@@ -78,7 +81,7 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-buoc "3/9 ffmpeg, ffprobe → $AM/bin"
+buoc "3/10 ffmpeg, ffprobe → $AM/bin"
 mkdir -p "$AM/bin"
 if [ ! -x "$AM/bin/ffmpeg$EXE" ] || [ ! -x "$AM/bin/ffprobe$EXE" ]; then
   tmp=$(mktemp -d)
@@ -98,7 +101,7 @@ fi
 ok "$("$AM/bin/ffmpeg$EXE" -version | head -1 | cut -c1-40)"
 
 # ---------------------------------------------------------------------------
-buoc "4/9 uv (quản lý Python) và Node $NODE_MAJOR"
+buoc "4/10 uv (quản lý Python) và Node $NODE_MAJOR"
 if ! command -v uv >/dev/null; then
   if [ $OS = mac ]; then
     curl -LsSf https://astral.sh/uv/install.sh | env UV_NO_MODIFY_PATH=1 sh >> "$LOG" 2>&1 || loi "không cài được uv"
@@ -140,7 +143,7 @@ fi
 ok "PATH đã ghi vào $RC"
 
 # ---------------------------------------------------------------------------
-buoc "5/9 Python cho công cụ âm thanh, soát âm, soát hình"
+buoc "5/10 Python cho công cụ âm thanh, soát âm, soát hình"
 [ -x "$VPY" ] || uv venv -q --python 3.12 "$AM/venv" >> "$LOG" 2>&1 || loi "không tạo được venv"
 uv pip install -q --python "$VPY" numpy faster-whisper pillow fonttools >> "$LOG" 2>&1 || loi "không cài được gói Python cho venv"
 ok "venv: $("$VPY" --version), faster-whisper"
@@ -158,7 +161,7 @@ fi
 # ---------------------------------------------------------------------------
 # máy cũ: tools/VieNeu-TTS trong repo; máy mới: ~/.ai-master/VieNeu-TTS (cài được trước khi có repo chính)
 if [ -d "$REPO/tools/VieNeu-TTS/.git" ] && [ $CONG_CU = 0 ]; then VN=$REPO/tools/VieNeu-TTS; else VN=$AM/VieNeu-TTS; fi
-buoc "6/9 Giọng đọc VieNeu-TTS ($VN)"
+buoc "6/10 Giọng đọc VieNeu-TTS ($VN)"
 if [ ! -d "$VN/.git" ]; then
   git clone -q "$VIENEU_URL" "$VN" || loi "không tải được VieNeu-TTS"
 fi
@@ -167,15 +170,49 @@ git -C "$VN" -c advice.detachedHead=false checkout -q $VIENEU_COMMIT || loi "kh�
 ok "VieNeu-TTS @ ${VIENEU_COMMIT:0:7}"
 
 # ---------------------------------------------------------------------------
+buoc "7/10 Blender $BLENDER_VER cho video 3D social → $AM/blender"
+if [ $CO_3D = 0 ]; then
+  ok "bỏ qua (--khong-3d)"
+else
+  if [ $OS = mac ]; then BBIN=$AM/blender/Blender.app/Contents/MacOS/Blender; else BBIN=$AM/blender/blender.exe; fi
+  # Mac đã cài tay đúng bản ở /Applications thì dùng luôn
+  if [ $OS = mac ] && [ ! -x "$BBIN" ] && [ -x /Applications/Blender.app/Contents/MacOS/Blender ] && \
+     /Applications/Blender.app/Contents/MacOS/Blender --version 2>/dev/null | head -1 | grep -q "Blender $BLENDER_VER"; then
+    BBIN=/Applications/Blender.app/Contents/MacOS/Blender
+  fi
+  if [ ! -x "$BBIN" ] || ! "$BBIN" --version 2>/dev/null | head -1 | grep -q "Blender $BLENDER_VER"; then
+    BV=${BLENDER_VER%.*}; tmp=$(mktemp -d); rm -rf "$AM/blender"; mkdir -p "$AM/blender"
+    if [ $OS = mac ]; then
+      f=blender-$BLENDER_VER-macos-arm64.dmg
+      curl -fL --retry 3 -o "$tmp/$f" "https://download.blender.org/release/Blender$BV/$f" >> "$LOG" 2>&1 || loi "không tải được Blender"
+      mnt=$(hdiutil attach -nobrowse -readonly "$tmp/$f" | awk -F'\t' '/\/Volumes\//{print $NF}' | tail -1)
+      [ -d "$mnt/Blender.app" ] || loi "không mở được tệp cài Blender"
+      cp -R "$mnt/Blender.app" "$AM/blender/" && hdiutil detach -quiet "$mnt"
+      xattr -dr com.apple.quarantine "$AM/blender/Blender.app" 2>/dev/null || true
+      BBIN=$AM/blender/Blender.app/Contents/MacOS/Blender
+    else
+      f=blender-$BLENDER_VER-windows-x64.zip
+      curl -fL --retry 3 -o "$tmp/$f" "https://download.blender.org/release/Blender$BV/$f" >> "$LOG" 2>&1 || loi "không tải được Blender"
+      giai_nen_zip "$tmp/$f" "$tmp/b" || loi "không giải nén được Blender"
+      cp -r "$tmp"/b/blender-*/. "$AM/blender/"
+      BBIN=$AM/blender/blender.exe
+    fi
+    rm -rf "$tmp"
+  fi
+  "$BBIN" --version 2>/dev/null | head -1 | grep -q "Blender $BLENDER_VER" || loi "Blender không chạy được ($BBIN)"
+  ok "$("$BBIN" --version 2>/dev/null | head -1 | tr -d '\r') ($BBIN)"
+fi
+
+# ---------------------------------------------------------------------------
 if [ $CONG_CU = 0 ]; then
-buoc "7/9 Gói dựng video (npm) và trình duyệt dựng của Remotion"
+buoc "8/10 Gói dựng video (npm) và trình duyệt dựng của Remotion"
 (cd "$REPO/video" && npm ci --no-audit --no-fund --loglevel=error >> "$LOG" 2>&1) || loi "npm ci lỗi (xem cai-dat.log)"
 (cd "$REPO/video" && npx remotion browser ensure >> "$LOG" 2>&1) || loi "không tải được trình duyệt dựng của Remotion"
 ok "node_modules + chrome-headless-shell"
 fi
 
 # ---------------------------------------------------------------------------
-buoc "8/9 Tải mô hình (giọng VieNeu, chấm take Whisper medium) ~2 GB"
+buoc "9/10 Tải mô hình (giọng VieNeu, chấm take Whisper medium) ~2 GB"
 tmp=$(mktemp -d)
 out=$(wpath "$tmp/thu.wav")
 (cd "$VN" && uv run python -c "
@@ -194,7 +231,7 @@ if [ $CONG_CU = 1 ]; then
 fi
 
 # ---------------------------------------------------------------------------
-buoc "9/9 Chạy thử: dựng 10 giây bài 2.4 và soát hình cả bài 2.4 so với mốc"
+buoc "10/10 Chạy thử: dựng 10 giây bài 2.4 và soát hình cả bài 2.4 so với mốc"
 cd "$REPO/video"
 mkdir -p out/bai24
 npx remotion render Bai24 out/bai24/_thu-cai-dat.mp4 --frames=0-299 --scale=0.5 --concurrency=4 --log=error >> "$LOG" 2>&1 || loi "dựng thử Bai24 lỗi (xem cai-dat.log)"
@@ -220,5 +257,21 @@ else
   loi "soát hình bài 2.4 KHÔNG khớp mốc (video/out/bai24/lint_hinh.json vs tools/training/moc/lint_hinh_bai24.json)"
 fi
 
-printf '\n\033[32mOK — máy đã sẵn sàng sản xuất video đào tạo SolarOn.\033[0m\n'
+# ---------------------------------------------------------------------------
+if [ $CO_3D = 1 ]; then
+buoc "Chạy thử 3D: dựng lại 2 khung bản cuối Tập 3 (Cycles) và so với khung đã duyệt"
+K=$REPO/video/out/kiem-3d; rm -rf "$K"; mkdir -p "$K"
+t0=$SECONDS
+(cd "$REPO/video/blender/series" && bash blender.sh -b --factory-startup -P v4w.py -- final "kiem=$(wpath "$K"):720,1170") > "$K/blender.log" 2>&1 || loi "dựng thử 3D lỗi (xem video/out/kiem-3d/blender.log)"
+giay=$((SECONDS - t0))
+thiet_bi=$(grep -o 'SOLARON_DEVICE [A-Z]*' "$K/blender.log" | head -1 | cut -d' ' -f2)
+ok "dựng 2 khung trong ${giay} giây, dựng bằng: ${thiet_bi:-?}"
+[ "${thiet_bi:-CPU}" != CPU ] || echo "CHÚ Ý: Blender không thấy GPU, đang dựng bằng CPU (rất chậm). Kiểm driver card đồ hoạ." | tee -a "$LOG"
+"$VPY" "$(wpath "$REPO/tools/series/kiem_3d.py")" "$(wpath "$K")" | tee -a "$LOG" || loi "hình 3D máy này lệch so với khung đã duyệt (ảnh ở video/out/kiem-3d, mốc ở tools/series/moc)"
+echo "kiem-3d: ${giay}s/2 khung, ${thiet_bi:-?}, $(date '+%d/%m/%Y')" > "$REPO/video/out/kiem-3d/ket-qua.txt"
+ok "hình 3D khớp khung đã duyệt. Ghi tốc độ vào thẻ máy (docs/tu-dong/may/<ten>.md)."
+fi
+
+if [ $CO_3D = 1 ]; then LOAI='đào tạo 2D và social 3D'; else LOAI='đào tạo 2D'; fi
+printf '\n\033[32mOK — máy đã sẵn sàng sản xuất video SolarOn (%s).\033[0m\n' "$LOAI"
 echo "OK $(date '+%d/%m/%Y %H:%M')" >> "$LOG"

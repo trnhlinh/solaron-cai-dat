@@ -1,4 +1,4 @@
-# Cài máy sản xuất video đào tạo SolarOn
+# Cài máy sản xuất video SolarOn (đào tạo 2D và social 3D)
 
 Repo công khai này chỉ là **cửa vào**. Nó chứa hướng dẫn cài và tệp cài công cụ, không có nội dung nội bộ nào. Nội dung thật nằm ở repo riêng tư `trnhlinh/solaron-dao-tao`. Máy chỉ tải được repo đó sau khi người điều phối duyệt.
 
@@ -8,7 +8,9 @@ Repo công khai này chỉ là **cửa vào**. Nó chứa hướng dẫn cài v�
 2. Mở tab **Code**, chọn thư mục nhà (Home), dán **tin nhắn người điều phối gửi bạn**, gồm link repo này và link thư mục Drive chung, kèm câu: **"cài đặt theo link này"**.
 3. Trả lời một câu hỏi của Claude: tên máy, người phụ trách, gói tài khoản Claude.
 4. Làm theo hướng dẫn đăng nhập **Google Drive** (khoảng 3 phút), và bấm cho phép nếu máy hiện hộp hỏi.
-5. Chờ Claude báo **"Máy sẵn sàng"**. Thường mất 40–60 phút, tùy mạng và tùy người điều phối duyệt nhanh hay chậm.
+5. Chờ Claude báo **"Máy sẵn sàng"**. Thường mất 50–80 phút, tùy mạng, tùy card đồ họa và tùy người điều phối duyệt nhanh hay chậm.
+
+Máy cần: Mac chip Apple (M1 trở lên), hoặc Windows 10/11 có card NVIDIA (cập nhật driver mới). Trống ít nhất 17 GB.
 
 Máy Windows: Claude Code trên Windows cần **Git for Windows**. Nếu Claude báo thiếu, cài từ https://git-scm.com/download/win (bấm Next đến hết), rồi mở lại Claude.
 
@@ -29,7 +31,7 @@ Quy tắc chung trong suốt quá trình cài:
 - **Gói tài khoản Claude:** Pro, Max hay Team.
 - **Link thư mục Drive chung** (`https://drive.google.com/drive/folders/…`), nếu người dùng chưa dán kèm. Người điều phối gửi link này riêng, **không** có trong repo công khai.
 
-### Bước 2. Tải repo này và cài công cụ chạy nền (30–45 phút)
+### Bước 2. Tải repo này và cài công cụ chạy nền (35–50 phút)
 
 ```bash
 git clone https://github.com/trnhlinh/solaron-cai-dat.git ~/solaron-cai-dat 2>/dev/null || git -C ~/solaron-cai-dat pull -q
@@ -37,7 +39,7 @@ bash ~/solaron-cai-dat/cai-dat.sh --cong-cu
 ```
 
 - Mac chưa có git: macOS sẽ hỏi cài Command Line Tools. Nhờ người dùng bấm **Cài đặt**, chờ xong rồi chạy lại.
-- Lệnh này cài ffmpeg, Node, Python, giọng VieNeu và các mô hình vào `~/.ai-master`. Gặp `LỖI` thì đọc `~/solaron-cai-dat/cai-dat.log`, sửa nguyên nhân rồi chạy lại; phần đã xong sẽ được bỏ qua.
+- Lệnh này cài ffmpeg, Node, Python, giọng VieNeu, các mô hình và Blender (cho video 3D social) vào `~/.ai-master`. Máy chỉ làm video đào tạo 2D thì thêm `--khong-3d` (cả ở bước này và bước 7). Gặp `LỖI` thì đọc `~/solaron-cai-dat/cai-dat.log`, sửa nguyên nhân rồi chạy lại; phần đã xong sẽ được bỏ qua.
 - **Trong lúc chờ, làm tiếp bước 3 và 4.**
 
 ### Bước 3. Tạo khóa riêng của máy
@@ -92,7 +94,7 @@ for i in $(seq 1 720); do git ls-remote git@github-solaron:trnhlinh/solaron-dao-
 - Ra `DUOC_DUYET` là sang bước 7.
 - Chờ quá 24 giờ thì báo người dùng liên hệ người điều phối.
 
-### Bước 7. Tải repo chính và cài nốt (10–15 phút)
+### Bước 7. Tải repo chính và cài nốt (15–25 phút)
 
 Chờ bước 2 ra **OK** trước, rồi:
 
@@ -103,6 +105,8 @@ cd "$D" && git config user.name "solaron-<ten>" && git config user.email "<ten>@
 printf 'ten=<ten>\nchinh=0\ndrive=<DRIVE>\n' > may-nay.conf
 bash cai-dat.sh
 ```
+
+- Cuối lệnh có bước **dựng thử 3D** (3–10 phút): dựng 2 khung của Tập 3 rồi so với khung đã duyệt, in loại GPU và số giây. Ra `CPU` nghĩa là Blender không thấy card: nhờ người dùng cập nhật driver NVIDIA rồi chạy lại. Lệnh dài thì chạy nền và chờ thông báo.
 
 Ra OK thì:
 1. Đọc `CLAUDE.md` của repo chính.
@@ -116,6 +120,7 @@ Nói **"Máy sẵn sàng."**, rồi làm theo mục "Báo người dùng" trong 
 - **Giới thiệu máy cho người dùng**, dựa trên `docs/HUONG-DAN-SU-DUNG.md`. Viết thành một tin nhắn ngắn, khoảng 15 dòng, lời thường:
   1. máy làm được gì (mục 1, nói gọn trong 2–3 câu);
   2. năm câu lệnh hằng ngày (mục 3), nhấn mạnh "bật chạy tự động" là cách hiệu quả nhất;
+  2b. video social 3D: chỉ cần nói ý tưởng, ví dụ "làm video social: vì sao biến tần kêu ù ù?". Claude đồng hành từ kịch bản tới video, ảnh bìa, caption. Gõ tắt: `/solaron-3d-social` (video social 3D), `/solaron-2d-dao-tao` (video đào tạo 2D). Video tự làm thì tự duyệt, file nằm trên máy, không tự tải lên Drive;
   3. ba việc giữ máy chạy: cắm điện, không ngủ, Claude luôn mở; kèm chỗ tắt chế độ ngủ của đúng hệ điều hành máy này;
   4. xem bài ở thư mục Drive chung; góp ý gửi người điều phối;
   5. hướng dẫn đầy đủ nằm ở `SolarOn/docs/HUONG-DAN-SU-DUNG.md`. Mở tệp đó cho người dùng xem nếu có công cụ mở tệp.
